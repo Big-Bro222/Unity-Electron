@@ -1,0 +1,25 @@
+Unity-Electron/
+├── app/
+│   ├── Electron/
+│   ├── Unity/
+│   │   ├── Assets/
+│   │   │   ├── Networking/
+│   │   │   ├── Plugins/
+│   │   │   │   ├── IngameDebugConsole/
+│   │   │   ├── Protocol/
+│   │   │   ├── Scenes/
+│   │   │   ├── Scripts/
+│   │   │   ├── Settings/
+│   │   │   ├── TextMesh Pro/
+│   │   │   │   ├── Fonts/
+│   │   │   │   ├── Resources/
+│   │   │   │   ├── Shaders/
+│   │   │   │   ├── Sprites/
+│   │   │   ├── TutorialInfo/
+│   │   │   │   ├── Icons/
+│   │   │   │   ├── Scripts/
+│   │   ├── Packages/
+│   │   ├── ProjectSettings/
+├── shared/
+│   ├── protocol/
+├── tools/
