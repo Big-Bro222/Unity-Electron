@@ -6,6 +6,12 @@ Unity-Electron/
 │   │   │   ├── Networking/
 │   │   │   ├── Plugins/
 │   │   │   │   ├── IngameDebugConsole/
+│   │   │   │   │   ├── Android/
+│   │   │   │   │   ├── Editor/
+│   │   │   │   │   ├── Prefabs/
+│   │   │   │   │   ├── Scripts/
+│   │   │   │   │   ├── Sprites/
+│   │   │   │   │   ├── WebGL/
 │   │   │   ├── Protocol/
 │   │   │   ├── Scenes/
 │   │   │   ├── Scripts/
@@ -13,13 +19,18 @@ Unity-Electron/
 │   │   │   ├── TextMesh Pro/
 │   │   │   │   ├── Fonts/
 │   │   │   │   ├── Resources/
+│   │   │   │   │   ├── Fonts & Materials/
+│   │   │   │   │   ├── Sprite Assets/
+│   │   │   │   │   ├── Style Sheets/
 │   │   │   │   ├── Shaders/
 │   │   │   │   ├── Sprites/
 │   │   │   ├── TutorialInfo/
 │   │   │   │   ├── Icons/
 │   │   │   │   ├── Scripts/
+│   │   │   │   │   ├── Editor/
 │   │   ├── Packages/
 │   │   ├── ProjectSettings/
+├── build/
 ├── shared/
 │   ├── protocol/
 ├── tools/
