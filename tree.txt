@@ -1,6 +1,12 @@
 Unity-Electron/
 ├── app/
 │   ├── Electron/
+│   │   ├── dist-electron/
+│   │   ├── electron/
+│   │   ├── public/
+│   │   ├── src/
+│   │   │   ├── assets/
+│   │   │   ├── main/
 │   ├── Unity/
 │   │   ├── Assets/
 │   │   │   ├── Networking/
@@ -10,7 +16,9 @@ Unity-Electron/
 │   │   │   │   │   ├── Editor/
 │   │   │   │   │   ├── Prefabs/
 │   │   │   │   │   ├── Scripts/
+│   │   │   │   │   │   ├── Attributes/
 │   │   │   │   │   ├── Sprites/
+│   │   │   │   │   │   ├── Unused/
 │   │   │   │   │   ├── WebGL/
 │   │   │   ├── Protocol/
 │   │   │   ├── Scenes/
@@ -30,7 +38,5 @@ Unity-Electron/
 │   │   │   │   │   ├── Editor/
 │   │   ├── Packages/
 │   │   ├── ProjectSettings/
-├── build/
 ├── shared/
 │   ├── protocol/
-├── tools/

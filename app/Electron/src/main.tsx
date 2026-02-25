@@ -2,9 +2,6 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
-import { spawn } from "child_process";
-
-console.log("Node works:", typeof spawn === "function");
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
