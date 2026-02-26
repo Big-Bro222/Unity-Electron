@@ -2,13 +2,13 @@ import { app, BrowserWindow } from "electron";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { spawn } from "child_process";
 import fs from "node:fs";
+import { ipcMain } from "electron";
 
-import { UnityLauncher } from "../src/main/unityLauncher" // ✅ 正确：同目录 main 下
-import type { ElectronToUnity } from "../../../shared/protocol/m0"; // ✅ 关键修正：退4级
+import { UnityLauncher } from "../src/main/unityLauncher";
+import type { ElectronToUnity } from "../../../shared/protocol/m0";
 
-console.log("Node works:", typeof spawn === "function");
+console.log("Node works");
 
 const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,13 +26,22 @@ process.env.VITE_PUBLIC = VITE_DEV_SERVER_URL
 let win: BrowserWindow | null = null;
 let unityLauncher: UnityLauncher | null = null;
 
-function getUnityExePath(): string {
-  // 运行 npm run dev 时 cwd 通常是 Unity-Electron/app/Electron
-  const repoRoot = path.resolve(process.cwd(), "..", "..");
+ipcMain.handle("unity:setRotateSpeed", async (_e, speed: number) => {
+  if (!unityLauncher) return { ok: false };
 
-  // 你当前写的是 build/Unity（请确保你真的把 Unity build 放在这里）
+  unityLauncher.send({
+    type: "command",
+    name: "SetRotateSpeed",
+    id: crypto.randomUUID(),
+    payload: { speed },
+  });
+
+  return { ok: true };
+});
+
+function getUnityExePath(): string {
+  const repoRoot = path.resolve(process.cwd(), "..", "..");
   const base = path.join(repoRoot, "build", "Unity");
-  console.log(base);
 
   if (process.platform === "win32") {
     return path.join(base, "Windows", "Unity-Electron.exe");
@@ -46,31 +55,14 @@ function autoStartUnity() {
   const exe = getUnityExePath();
   const exists = fs.existsSync(exe);
 
-  // 既打到终端，也发到 renderer（如果你还没写 renderer 监听，也没关系）
-  console.log(`[main] autoStartUnity exe=${exe} exists=${exists}`);
-  win?.webContents.send("unity:log", `[main] autoStartUnity exe=${exe} exists=${exists}`);
+  console.log(`[main] Unity path: ${exe} exists=${exists}`);
 
   if (!exists) {
-    win?.webContents.send("unity:status", { status: "error", reason: "Unity exe not found" });
+    console.error("Unity exe not found");
     return;
   }
 
-  try {
-    unityLauncher.start(exe);
-
-    // 可选：启动后发一个 ping，验证 stdin/stdout 通道（如果你 Unity 端实现了 ping）
-    setTimeout(() => {
-      const cmd: ElectronToUnity = { type: "ping", id: `ping-${Date.now()}` };
-      try {
-        unityLauncher?.send(cmd);
-      } catch (e) {
-        win?.webContents.send("unity:log", `[main] auto ping failed: ${String(e)}`);
-      }
-    }, 800);
-  } catch (e) {
-    win?.webContents.send("unity:log", `[main] unityLauncher.start throw: ${String(e)}`);
-    win?.webContents.send("unity:status", { status: "error", reason: "start throw" });
-  }
+  unityLauncher.start(exe);
 }
 
 function createWindow() {
@@ -84,15 +76,47 @@ function createWindow() {
   });
 
   unityLauncher = new UnityLauncher({
-    onStatus: (s) => win?.webContents.send("unity:status", s),
-    onMessage: (m) => win?.webContents.send("unity:message", m),
-    onLog: (line) => win?.webContents.send("unity:log", line),
+    onStatus: (s) => {
+      console.log("STATUS:", s);
+      win?.webContents.send("unity:status", s);
+    },
+
+    onLog: (line) => {
+      console.log(line);
+      win?.webContents.send("unity:log", line);
+    },
+
+    onMessage: (m) => {
+      console.log("MESSAGE:", m);
+      win?.webContents.send("unity:message", m);
+
+      // ✅ 收到 Ready 之后再发 Ping
+      if (m.type === "event" && m.name === "Ready") {
+        const cmd: ElectronToUnity = {
+          type: "command",
+          name: "Ping",
+          id: crypto.randomUUID(),
+        };
+
+        unityLauncher?.send(cmd);
+      }
+
+        // ✅ 收到 Ping 的 response 以后，发 SetRotateSpeed
+      if (m.type === "response" && m.ok === true) {
+        unityLauncher?.send({
+          type: "command",
+          name: "SetRotateSpeed",
+          id: crypto.randomUUID(),
+          payload: { speed: 2.5 },
+        });
+      }
+    },
   });
 
   win.webContents.on("did-finish-load", () => {
     win?.webContents.send("main-process-message", new Date().toLocaleString());
 
-    // ✅ 关键：窗口 ready 后自动启动 Unity
+    // 自动启动 Unity
     autoStartUnity();
   });
 
@@ -116,9 +140,9 @@ app.on("activate", () => {
   }
 });
 
-// ✅ 退出时确保 Unity 不残留
 app.on("before-quit", async (e) => {
   if (!unityLauncher) return;
+
   e.preventDefault();
   try {
     await unityLauncher.stop();

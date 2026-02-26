@@ -20,3 +20,8 @@ electron.contextBridge.exposeInMainWorld("ipcRenderer", {
   // You can expose other APTs you need here.
   // ...
 });
+electron.contextBridge.exposeInMainWorld("unity", {
+  setRotateSpeed: (speed) => {
+    return electron.ipcRenderer.invoke("unity:setRotateSpeed", speed);
+  }
+});

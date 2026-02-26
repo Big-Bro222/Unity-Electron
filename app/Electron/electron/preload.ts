@@ -22,3 +22,9 @@ contextBridge.exposeInMainWorld('ipcRenderer', {
   // You can expose other APTs you need here.
   // ...
 })
+
+contextBridge.exposeInMainWorld("unity", {
+  setRotateSpeed: (speed) => {
+    return ipcRenderer.invoke("unity:setRotateSpeed", speed);
+  }
+});
