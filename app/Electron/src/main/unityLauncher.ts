@@ -2,6 +2,7 @@ import { spawn, ChildProcessWithoutNullStreams } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { ElectronToUnity, UnityToElectron, jsonl } from "../../../../shared/protocol/m0";
+import { execFile } from "child_process";
 
 type Status = "stopped" | "starting" | "ready" | "error";
 
@@ -104,13 +105,18 @@ export class UnityLauncher {
 
   async stop(timeoutMs = 2000) {
     if (!this.child) return;
-
+  
+    const child = this.child;
+    const pid = child.pid;
+  
+    // 1) graceful quit
     try {
       this.send({ type: "quit", id: `quit-${Date.now()}` });
-    } catch {}
-
-    const child = this.child;
-
+    } catch {
+      // ignore
+    }
+  
+    // 2) wait for exit
     await new Promise<void>((resolve) => {
       const t = setTimeout(resolve, timeoutMs);
       child.once("exit", () => {
@@ -118,12 +124,36 @@ export class UnityLauncher {
         resolve();
       });
     });
-
-    if (this.child) {
-      this.handlers.onLog?.("[launcher] kill fallback");
+  
+    // 3) if still alive, force kill
+    if (!this.child) return; // already cleaned up by exit handler
+  
+    this.handlers.onLog?.("[launcher] kill fallback");
+  
+    if (!pid) {
+      // pid 不存在就尽量 kill 进程句柄
+      try { this.child.kill(); } catch {}
+      return;
+    }
+  
+    if (process.platform === "win32") {
+      // Windows: kill process tree
+      await new Promise<void>((resolve) => {
+        execFile("taskkill", ["/PID", String(pid), "/T", "/F"], (err, stdout, stderr) => {
+          if (stdout) this.handlers.onLog?.(`[taskkill] ${stdout.trim()}`);
+          if (stderr) this.handlers.onLog?.(`[taskkill:err] ${stderr.trim()}`);
+          if (err) this.handlers.onLog?.(`[taskkill:error] ${String(err)}`);
+          resolve();
+        });
+      });
+    } else {
+      // Linux/macOS
       try {
-        this.child.kill("SIGKILL");
-      } catch {}
+        child.kill("SIGKILL");
+      } catch (e) {
+        this.handlers.onLog?.(`[launcher] SIGKILL failed: ${String(e)}`);
+        try { child.kill(); } catch {}
+      }
     }
   }
 
